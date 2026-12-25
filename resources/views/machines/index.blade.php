@@ -1,44 +1,82 @@
 @extends('layouts.app')
 
 @section('content')
-<meta http-equiv="refresh" content="10">
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3 class="mb-0">Tableau de bord</h3>
+    <a href="{{ route('machines.create') }}" class="btn btn-primary">+ Ajouter une machine</a>
+</div>
 
-<a href="{{ route('machines.create') }}" class="btn btn-primary mb-3">Ajouter une machine</a>
+<div id="dashboard">
+    <div class="row g-3 mb-4">
+        @foreach ([['Machines', $stats['total'], 'text-info'], ['En ligne', $stats['online'], 'text-success'], ['Alertes actives', $stats['alerts'], 'text-danger']] as [$label, $value, $color])
+            <div class="col-md-4">
+                <div class="card p-3">
+                    <span class="text-secondary">{{ $label }}</span>
+                    <span class="stat-number {{ $color }}">{{ $value }}</span>
+                </div>
+            </div>
+        @endforeach
+    </div>
 
-<table class="table table-bordered bg-white">
-    <tr><th>Nom</th><th>IP</th><th>OS</th><th>CPU</th><th>RAM</th><th>Disque</th><th>Alertes</th><th>Action</th></tr>
-    @forelse ($machines as $machine)
-        @php $m = $machine->metrics()->latest('id')->first(); @endphp
-        <tr>
-            <td><a href="{{ route('machines.show', $machine) }}">{{ $machine->name }}</a></td>
-            <td>{{ $machine->ip_address }}</td>
-            <td>{{ $machine->os }}</td>
-            <td>{{ $m ? $m->cpu.' %' : '-' }}</td>
-            <td>{{ $m ? $m->ram.' %' : '-' }}</td>
-            <td>{{ $m ? $m->disk.' %' : '-' }}</td>
-            <td>
-                @forelse ($machine->alerts()->where('resolved', false)->get() as $alert)
-                    <div class="text-danger">{{ $alert->message }}</div>
-                    <small>{{ $alert->diagnostic }}</small>
-                    <form method="POST" action="{{ route('alerts.resolve', $alert) }}" class="mb-2">
+    <div class="row g-3">
+        @forelse ($machines as $machine)
+            <div class="col-md-6">
+                <div class="card machine-card p-4 h-100">
+                    <div class="d-flex justify-content-between">
+                        <h5><a href="{{ route('machines.show', $machine) }}" class="text-decoration-none">{{ $machine->name }}</a></h5>
+                        <span class="badge align-self-start {{ $machine->online ? 'text-bg-success' : 'text-bg-secondary' }}">
+                            {{ $machine->online ? 'En ligne' : 'Hors ligne' }}
+                        </span>
+                    </div>
+                    <small class="text-secondary mb-3">{{ $machine->ip_address }} · {{ $machine->os }}</small>
+
+                    @foreach (['cpu' => ['CPU', 90], 'ram' => ['RAM', 85], 'disk' => ['Disque', 90]] as $key => [$label, $seuil])
+                        @php $value = $machine->last?->$key ?? 0; @endphp
+                        <div class="d-flex justify-content-between small">
+                            <span>{{ $label }}</span><span>{{ $value }} %</span>
+                        </div>
+                        <div class="progress mb-3">
+                            <div class="progress-bar {{ $value > $seuil ? 'bg-danger' : 'bg-success' }}" style="width: {{ $value }}%"></div>
+                        </div>
+                    @endforeach
+
+                    @foreach ($machine->openAlerts as $alert)
+                        <div class="alert alert-danger d-flex justify-content-between align-items-center py-2">
+                            <div>
+                                <strong>{{ $alert->message }}</strong><br>
+                                <small>{{ $alert->diagnostic }}</small>
+                            </div>
+                            <form method="POST" action="{{ route('alerts.resolve', $alert) }}">
+                                @csrf
+                                @method('PATCH')
+                                <button class="btn btn-outline-light btn-sm">Résolue</button>
+                            </form>
+                        </div>
+                    @endforeach
+
+                    <form method="POST" action="{{ route('machines.destroy', $machine) }}" class="mt-auto text-end"
+                          onsubmit="return confirm('Supprimer cette machine ?')">
                         @csrf
-                        @method('PATCH')
-                        <button class="btn btn-outline-success btn-sm">Résolue</button>
+                        @method('DELETE')
+                        <button class="btn btn-link btn-sm text-danger">Supprimer</button>
                     </form>
-                @empty
-                    <span class="text-success">OK</span>
-                @endforelse
-            </td>
-            <td>
-                <form method="POST" action="{{ route('machines.destroy', $machine) }}">
-                    @csrf
-                    @method('DELETE')
-                    <button class="btn btn-danger btn-sm">Supprimer</button>
-                </form>
-            </td>
-        </tr>
-    @empty
-        <tr><td colspan="8">Aucune machine</td></tr>
-    @endforelse
-</table>
+                </div>
+            </div>
+        @empty
+            <div class="col-12"><div class="card p-4 text-center">Aucune machine</div></div>
+        @endforelse
+    </div>
+</div>
+
+<script>
+    // Mise à jour en direct toutes les 5 secondes
+    setInterval(async () => {
+        const response = await fetch(window.location.href);
+        if (response.redirected) return window.location.reload();
+        if (!response.ok) return;
+
+        const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+        document.getElementById('dashboard').innerHTML = page.getElementById('dashboard').innerHTML;
+    }, 5000);
+</script>
 @endsection

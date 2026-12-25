@@ -11,7 +11,20 @@ class MachineController extends Controller
     public function index()
     {
         $machines = Machine::latest()->get();
-        return view('machines.index', compact('machines'));
+
+        foreach ($machines as $machine) {
+            $machine->last = $machine->metrics()->latest('id')->first();
+            $machine->openAlerts = $machine->alerts()->where('resolved', false)->get();
+            $machine->online = $machine->last && $machine->last->created_at->gt(now()->subSeconds(30));
+        }
+
+        $stats = [
+            'total' => $machines->count(),
+            'online' => $machines->where('online', true)->count(),
+            'alerts' => $machines->sum(fn ($m) => $m->openAlerts->count()),
+        ];
+
+        return view('machines.index', compact('machines', 'stats'));
     }
 
     public function create()
@@ -42,6 +55,7 @@ class MachineController extends Controller
     public function destroy(Machine $machine)
     {
         $machine->delete();
+
         return redirect()->route('machines.index');
     }
 }

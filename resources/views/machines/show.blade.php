@@ -1,33 +1,73 @@
 @extends('layouts.app')
 
 @section('content')
-<meta http-equiv="refresh" content="10">
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="mb-0">{{ $machine->name }}</h3>
+        <small class="text-secondary">{{ $machine->ip_address }} · {{ $machine->os }}</small>
+    </div>
+    <a href="{{ route('machines.index') }}" class="btn btn-outline-light btn-sm">← Retour</a>
+</div>
 
-<a href="{{ route('machines.index') }}" class="btn btn-secondary btn-sm mb-3">Retour</a>
-<h4>{{ $machine->name }} ({{ $machine->ip_address }})</h4>
+<div class="row g-3 mb-4">
+    @foreach (['cpu' => ['CPU', 'text-info'], 'ram' => ['RAM', 'text-danger'], 'disk' => ['Disque', 'text-success']] as $key => [$label, $color])
+        <div class="col-md-4">
+            <div class="card p-3">
+                <span class="text-secondary">{{ $label }}</span>
+                <span class="stat-number {{ $color }}" id="{{ $key }}">-</span>
+            </div>
+        </div>
+    @endforeach
+</div>
 
-<div class="card"><div class="card-body">
-    <canvas id="chart" height="100"></canvas>
-</div></div>
+<div class="card p-3">
+    <div style="position: relative; height: 380px;">
+    <canvas id="chart"></canvas>
+</div>
+</div>
+
+<div id="data" data-metrics='@json($metrics)'></div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
-    const data = @json($metrics);
+    Chart.defaults.color = '#9aa7c7';
+    Chart.defaults.borderColor = '#26304d';
 
-    new Chart(document.getElementById('chart'), {
+    const series = [['cpu', 'CPU %', '#38bdf8'], ['ram', 'RAM %', '#f87171'], ['disk', 'Disque %', '#4ade80']];
+
+    const chart = new Chart(document.getElementById('chart'), {
         type: 'line',
         data: {
-            labels: data.map(m => new Date(m.created_at).toLocaleTimeString()),
-            datasets: [
-                { label: 'CPU %', data: data.map(m => m.cpu), borderColor: 'blue' },
-                { label: 'RAM %', data: data.map(m => m.ram), borderColor: 'red' },
-                { label: 'Disque %', data: data.map(m => m.disk), borderColor: 'green' }
-            ]
+            labels: [],
+            datasets: series.map(([, label, color]) => ({
+                label, data: [], borderColor: color, backgroundColor: color, tension: .35, pointRadius: 2
+            }))
         },
-        options: {
-            animation: false,
-            scales: { y: { min: 0, max: 100 } }
-        }
+        options: { animation: false, maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } } }
     });
+
+    function draw(metrics) {
+        chart.data.labels = metrics.map(m => new Date(m.created_at).toLocaleTimeString());
+
+        series.forEach(([key], i) => {
+            chart.data.datasets[i].data = metrics.map(m => m[key]);
+            const last = metrics.at(-1);
+            document.getElementById(key).textContent = last ? last[key] + ' %' : '-';
+        });
+
+        chart.update();
+    }
+
+    const read = page => JSON.parse(page.getElementById('data').dataset.metrics);
+
+    draw(read(document));
+
+    setInterval(async () => {
+        const response = await fetch(window.location.href);
+        if (response.redirected) return window.location.reload();
+        if (!response.ok) return;
+
+        draw(read(new DOMParser().parseFromString(await response.text(), 'text/html')));
+    }, 5000);
 </script>
 @endsection

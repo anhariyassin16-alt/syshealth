@@ -1,9 +1,13 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="card mx-auto" style="max-width: 400px;">
-    <div class="card-body">
-        <h4 class="mb-3">Connexion</h4>
+<div class="card mx-auto mt-5" style="max-width: 420px;">
+    <div class="card-body p-4">
+        <div class="text-center mb-4">
+            <div style="font-size: 3rem;">🖥️</div>
+            <h3 class="mb-1">Sys<span style="color: var(--accent)">Health</span></h3>
+            <small class="text-secondary">Surveillance et diagnostic des systèmes</small>
+        </div>
 
         @if ($errors->any())
             <div class="alert alert-danger">{{ $errors->first() }}</div>
@@ -11,9 +15,13 @@
 
         <form method="POST" action="{{ route('login') }}">
             @csrf
-            <input type="email" name="email" class="form-control mb-2" placeholder="Email" value="{{ old('email') }}">
-            <input type="password" name="password" class="form-control mb-3" placeholder="Mot de passe">
-            <button class="btn btn-primary w-100">Se connecter</button>
+            <label class="form-label">Email</label>
+            <input type="email" name="email" class="form-control mb-3" value="{{ old('email') }}" required autofocus>
+
+            <label class="form-label">Mot de passe</label>
+            <input type="password" name="password" class="form-control mb-4" required>
+
+            <button class="btn btn-primary w-100 py-2">Se connecter</button>
         </form>
     </div>
 </div>
