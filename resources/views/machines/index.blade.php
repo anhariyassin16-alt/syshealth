@@ -29,6 +29,13 @@
                         </span>
                     </div>
                     <small class="text-secondary mb-3">{{ $machine->ip_address }} · {{ $machine->os }}</small>
+                    @php $score = $machine->score(); @endphp
+@if ($score !== null)
+    <div class="mb-3">
+        <span class="stat-number {{ $score >= 75 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger') }}">{{ $score }}/100</span>
+        <span class="text-secondary ms-2">{{ $score >= 75 ? 'Bon' : ($score >= 50 ? 'Moyen' : 'Critique') }}</span>
+    </div>
+@endif
 
                     @foreach (['cpu' => ['CPU', 90], 'ram' => ['RAM', 85], 'disk' => ['Disque', 90]] as $key => [$label, $seuil])
                         @php $value = $machine->last?->$key ?? 0; @endphp

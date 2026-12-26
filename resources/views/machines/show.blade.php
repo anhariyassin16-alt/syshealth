@@ -6,7 +6,14 @@
         <h3 class="mb-0">{{ $machine->name }}</h3>
         <small class="text-secondary">{{ $machine->ip_address }} · {{ $machine->os }}</small>
     </div>
+    <a href="{{ route('machines.pdf', $machine) }}" class="btn btn-primary btn-sm ms-auto me-2">Exporter PDF</a>
     <a href="{{ route('machines.index') }}" class="btn btn-outline-light btn-sm">← Retour</a>
+</div>
+
+<div class="card p-3 mb-4">
+    <span class="text-secondary mb-2">Commande de l'agent pour cette machine :</span>
+    <code>powershell -ExecutionPolicy Bypass -File agent.ps1 -Token {{ $machine->token }} -Server {{ url('/') }}</code>
+    <a href="{{ asset('agent.ps1') }}" download class="mt-2">Télécharger l'agent</a>
 </div>
 
 <div class="row g-3 mb-4">
@@ -20,13 +27,21 @@
     @endforeach
 </div>
 
-<div class="card p-3">
+<div class="card p-3 mb-4">
     <div style="position: relative; height: 380px;">
-    <canvas id="chart"></canvas>
-</div>
+        <canvas id="chart"></canvas>
+    </div>
 </div>
 
-<div id="data" data-metrics='@json($metrics)'></div>
+<div class="card p-3">
+    <h5>Top 5 des processus (RAM)</h5>
+    <table class="table mb-0">
+        <thead><tr><th>Processus</th><th>Mémoire</th></tr></thead>
+        <tbody id="processes"></tbody>
+    </table>
+</div>
+
+<div id="data" data-metrics="{{ json_encode($metrics) }}"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
@@ -47,15 +62,22 @@
     });
 
     function draw(metrics) {
+        const last = metrics.at(-1);
         chart.data.labels = metrics.map(m => new Date(m.created_at).toLocaleTimeString());
 
         series.forEach(([key], i) => {
             chart.data.datasets[i].data = metrics.map(m => m[key]);
-            const last = metrics.at(-1);
             document.getElementById(key).textContent = last ? last[key] + ' %' : '-';
         });
-
         chart.update();
+
+        const body = document.getElementById('processes');
+        body.replaceChildren();
+        (last?.processes ?? []).forEach(p => {
+            const row = body.insertRow();
+            row.insertCell().textContent = p.name;
+            row.insertCell().textContent = p.ram + ' Mo';
+        });
     }
 
     const read = page => JSON.parse(page.getElementById('data').dataset.metrics);

@@ -14,6 +14,7 @@
             @auth
                 <div class="d-flex align-items-center gap-3">
                     <span class="text-secondary">{{ auth()->user()->name }}</span>
+                    <a href="{{ route('alerts.index') }}" class="btn btn-link btn-sm text-decoration-none">Alertes</a>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button class="btn btn-outline-light btn-sm">Déconnexion</button>

@@ -15,6 +15,9 @@ class MetricController extends Controller
             'cpu' => 'required|numeric|between:0,100',
             'ram' => 'required|numeric|between:0,100',
             'disk' => 'required|numeric|between:0,100',
+            'processes' => 'nullable|array|max:5',
+            'processes.*.name' => 'required|string|max:100',
+            'processes.*.ram' => 'required|integer|min:0',
         ]);
 
         $machine = Machine::where('token', $data['token'])->firstOrFail();
