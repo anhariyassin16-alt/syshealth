@@ -43,7 +43,7 @@ class AuthController extends Controller
             'code' => 'required',
         ]);
 
-        $code = (string) config('app.register_code');
+        $code = (string) config('syshealth.register_code');
 
         if ($code === '' || ! hash_equals($code, $data['code'])) {
             return back()->withInput()->withErrors(['code' => "Code d'inscription incorrect."]);

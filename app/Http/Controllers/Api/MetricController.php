@@ -36,7 +36,7 @@ class MetricController extends Controller
 
         foreach ($rules as $type => [$seuil, $diagnostic]) {
             if ($data[$type] > $seuil) {
-                $machine->alerts()->firstOrCreate(
+                $machine->alerts()->updateOrCreate(
                     ['type' => $type, 'resolved' => false],
                     [
                         'message' => strtoupper($type) . ' élevé : ' . $data[$type] . '%',

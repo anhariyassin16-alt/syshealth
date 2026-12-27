@@ -12,4 +12,11 @@ class Alert extends Model
     {
         return $this->belongsTo(Machine::class);
     }
+
+    public function critique(): bool
+    {
+        preg_match('/(\d+(\.\d+)?)%/', $this->message, $m);
+
+        return (float) ($m[1] ?? 0) >= 95;
+    }
 }

@@ -15,7 +15,7 @@
             <input type="email" name="email" class="form-control mb-3" placeholder="Email" value="{{ old('email') }}" required>
             <input type="password" name="password" class="form-control mb-3" placeholder="Mot de passe (8 caractères min.)" required>
             <input type="password" name="password_confirmation" class="form-control mb-3" placeholder="Confirmer le mot de passe" required>
-            <input type="password" name="code" class="form-control mb-3" placeholder="Code d'inscription" required>
+            <input type="text" name="code" autocomplete="off" class="form-control mb-3" placeholder="Code d'inscription" required>
             <button class="btn btn-primary w-100">Créer le compte</button>
         </form>
 

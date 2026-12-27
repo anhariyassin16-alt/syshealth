@@ -17,7 +17,12 @@
             <tr>
                 <td>{{ $alert->created_at->format('d/m/Y H:i') }}</td>
                 <td>{{ $alert->machine->name }}</td>
-                <td>{{ $alert->message }}</td>
+               <td>
+    <span class="badge {{ $alert->critique() ? 'text-bg-danger' : 'text-bg-warning' }}">
+        {{ $alert->critique() ? 'Critique' : 'Avertissement' }}
+    </span>
+    {{ $alert->message }}
+</td>
                 <td>{{ $alert->diagnostic }}</td>
                 <td>
                     <span class="badge {{ $alert->resolved ? 'text-bg-success' : 'text-bg-danger' }}">

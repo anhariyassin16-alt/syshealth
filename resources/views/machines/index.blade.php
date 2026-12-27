@@ -3,8 +3,12 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h3 class="mb-0">Tableau de bord</h3>
-    <a href="{{ route('machines.create') }}" class="btn btn-primary">+ Ajouter une machine</a>
+    @can('admin')
+        <a href="{{ route('machines.create') }}" class="btn btn-primary">+ Ajouter une machine</a>
+    @endcan
 </div>
+
+@include('machines.charts')
 
 <div id="dashboard">
     <div class="row g-3 mb-4">
@@ -29,13 +33,14 @@
                         </span>
                     </div>
                     <small class="text-secondary mb-3">{{ $machine->ip_address }} · {{ $machine->os }}</small>
+
                     @php $score = $machine->score(); @endphp
-@if ($score !== null)
-    <div class="mb-3">
-        <span class="stat-number {{ $score >= 75 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger') }}">{{ $score }}/100</span>
-        <span class="text-secondary ms-2">{{ $score >= 75 ? 'Bon' : ($score >= 50 ? 'Moyen' : 'Critique') }}</span>
-    </div>
-@endif
+                    @if ($score !== null)
+                        <div class="mb-3">
+                            <span class="stat-number {{ $score >= 75 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger') }}">{{ $score }}/100</span>
+                            <span class="text-secondary ms-2">{{ $score >= 75 ? 'Bon' : ($score >= 50 ? 'Moyen' : 'Critique') }}</span>
+                        </div>
+                    @endif
 
                     @foreach (['cpu' => ['CPU', 90], 'ram' => ['RAM', 85], 'disk' => ['Disque', 90]] as $key => [$label, $seuil])
                         @php $value = $machine->last?->$key ?? 0; @endphp
@@ -61,12 +66,14 @@
                         </div>
                     @endforeach
 
-                    <form method="POST" action="{{ route('machines.destroy', $machine) }}" class="mt-auto text-end"
-                          onsubmit="return confirm('Supprimer cette machine ?')">
-                        @csrf
-                        @method('DELETE')
-                        <button class="btn btn-link btn-sm text-danger">Supprimer</button>
-                    </form>
+                    @can('admin')
+                        <form method="POST" action="{{ route('machines.destroy', $machine) }}" class="mt-auto text-end"
+                              onsubmit="return confirm('Supprimer cette machine ?')">
+                            @csrf
+                            @method('DELETE')
+                            <button class="btn btn-link btn-sm text-danger">Supprimer</button>
+                        </form>
+                    @endcan
                 </div>
             </div>
         @empty
@@ -76,7 +83,6 @@
 </div>
 
 <script>
-    // Mise à jour en direct toutes les 5 secondes
     setInterval(async () => {
         const response = await fetch(window.location.href);
         if (response.redirected) return window.location.reload();

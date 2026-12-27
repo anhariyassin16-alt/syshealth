@@ -10,11 +10,21 @@
     <a href="{{ route('machines.index') }}" class="btn btn-outline-light btn-sm">← Retour</a>
 </div>
 
-<div class="card p-3 mb-4">
-    <span class="text-secondary mb-2">Commande de l'agent pour cette machine :</span>
-    <code>powershell -ExecutionPolicy Bypass -File agent.ps1 -Token {{ $machine->token }} -Server {{ url('/') }}</code>
-    <a href="{{ asset('agent.ps1') }}" download class="mt-2">Télécharger l'agent</a>
-</div>
+<form method="POST" action="{{ route('machines.ping', $machine) }}" class="d-flex align-items-center gap-3 mb-4">
+    @csrf
+    <button class="btn btn-outline-info btn-sm">Tester la connexion (Ping)</button>
+    @if (session('ping'))
+        <span>{{ session('ping') }}</span>
+    @endif
+</form>
+
+@can('admin')
+    <div class="card p-3 mb-4">
+        <span class="text-secondary mb-2">Commande de l'agent pour cette machine :</span>
+        <code>powershell -ExecutionPolicy Bypass -File agent.ps1 -Token {{ $machine->token }} -Server {{ url('/') }}</code>
+        <a href="{{ asset('agent.ps1') }}" download class="mt-2">Télécharger l'agent</a>
+    </div>
+@endcan
 
 <div class="row g-3 mb-4">
     @foreach (['cpu' => ['CPU', 'text-info'], 'ram' => ['RAM', 'text-danger'], 'disk' => ['Disque', 'text-success']] as $key => [$label, $color])
@@ -33,17 +43,19 @@
     </div>
 </div>
 
-<div class="card p-3">
+<div class="card p-3 mb-4">
     <h5>Top 5 des processus (RAM)</h5>
     <table class="table mb-0">
         <thead><tr><th>Processus</th><th>Mémoire</th></tr></thead>
         <tbody id="processes"></tbody>
     </table>
 </div>
-<div class="card p-3 mt-4">
+
+<div class="card p-3">
     <h5>Applications ouvertes</h5>
     <p class="mb-0" id="apps">-</p>
 </div>
+
 <div id="data" data-metrics="{{ json_encode($metrics) }}"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -72,7 +84,6 @@
             chart.data.datasets[i].data = metrics.map(m => m[key]);
             document.getElementById(key).textContent = last ? last[key] + ' %' : '-';
         });
-                document.getElementById('apps').textContent = (last?.apps ?? []).join(' · ') || 'Aucune';
         chart.update();
 
         const body = document.getElementById('processes');
@@ -82,6 +93,8 @@
             row.insertCell().textContent = p.name;
             row.insertCell().textContent = p.ram + ' Mo';
         });
+
+        document.getElementById('apps').textContent = (last?.apps ?? []).join(' · ') || 'Aucune';
     }
 
     const read = page => JSON.parse(page.getElementById('data').dataset.metrics);

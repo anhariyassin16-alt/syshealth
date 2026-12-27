@@ -13,7 +13,7 @@
             <a class="navbar-brand" href="{{ url('/') }}">Sys<span>Health</span></a>
             @auth
                 <div class="d-flex align-items-center gap-3">
-                    <span class="text-secondary">{{ auth()->user()->name }}</span>
+                    <span class="text-secondary">{{ auth()->user()->name }} ({{ auth()->user()->role ?? 'technicien' }})</span>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button class="btn btn-outline-light btn-sm">Déconnexion</button>
@@ -29,7 +29,9 @@
                 <aside class="col-md-3 col-lg-2">
                     <div class="card p-3 mb-3">
                         <a class="btn btn-link text-start text-decoration-none" href="{{ route('machines.index') }}">📊 Tableau de bord</a>
-                        <a class="btn btn-link text-start text-decoration-none" href="{{ route('machines.create') }}">➕ Ajouter machine</a>
+                        @can('admin')
+                            <a class="btn btn-link text-start text-decoration-none" href="{{ route('machines.create') }}">➕ Ajouter machine</a>
+                        @endcan
                         <a class="btn btn-link text-start text-decoration-none" href="{{ route('alerts.index') }}">🔔 Alertes</a>
                     </div>
                     <div class="card p-3">
