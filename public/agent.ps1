@@ -13,14 +13,18 @@ while ($true) {
     $top = @(Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 5 |
         ForEach-Object { @{ name = $_.ProcessName; ram = [int]($_.WorkingSet64 / 1MB) } })
 
-    $body = @{ token = $Token; cpu = $cpu; ram = $ram; disk = $disk; processes = $top } | ConvertTo-Json -Depth 3
+    # Noms des applications ouvertes uniquement (sans les titres des fenêtres)
+    $apps = @(Get-Process | Where-Object { $_.MainWindowTitle } |
+        Select-Object -ExpandProperty ProcessName | Sort-Object -Unique | Select-Object -First 20)
+
+    $body = @{ token = $Token; cpu = $cpu; ram = $ram; disk = $disk; processes = $top; apps = $apps } | ConvertTo-Json -Depth 3
 
     try {
         Invoke-RestMethod -Uri "$Server/api/metrics" -Method Post -Body $body -ContentType "application/json" -Headers @{ Accept = "application/json" } | Out-Null
         Write-Host "CPU $cpu% | RAM $ram% | Disque $disk% -> OK"
     } catch {
-        Write-Host "Erreur : $($_.Exception.Message)"
+Write-Host "Erreur : $($_.Exception.Message)"
     }
 
-    Start-Sleep -Seconds 10
+Start-Sleep -Seconds 10
 }

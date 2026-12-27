@@ -40,7 +40,10 @@
         <tbody id="processes"></tbody>
     </table>
 </div>
-
+<div class="card p-3 mt-4">
+    <h5>Applications ouvertes</h5>
+    <p class="mb-0" id="apps">-</p>
+</div>
 <div id="data" data-metrics="{{ json_encode($metrics) }}"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -69,6 +72,7 @@
             chart.data.datasets[i].data = metrics.map(m => m[key]);
             document.getElementById(key).textContent = last ? last[key] + ' %' : '-';
         });
+                document.getElementById('apps').textContent = (last?.apps ?? []).join(' · ') || 'Aucune';
         chart.update();
 
         const body = document.getElementById('processes');

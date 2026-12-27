@@ -9,6 +9,10 @@
             <small class="text-secondary">Surveillance et diagnostic des systèmes</small>
         </div>
 
+        @if (session('status'))
+            <div class="alert alert-success">{{ session('status') }}</div>
+        @endif
+
         @if ($errors->any())
             <div class="alert alert-danger">{{ $errors->first() }}</div>
         @endif
@@ -23,6 +27,9 @@
 
             <button class="btn btn-primary w-100 py-2">Se connecter</button>
         </form>
+
+        <a href="{{ route('register') }}" class="d-block text-center mt-3">Créer un compte</a>
+        <a href="{{ route('password.request') }}" class="d-block text-center mt-2">Mot de passe oublié ?</a>
     </div>
 </div>
 @endsection
